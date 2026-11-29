@@ -13,23 +13,23 @@ import java.util.List;
 @Service
 public class VideoJuegoService {
 
+    // Los géneros son responsabilidad de GeneroService; aquí solo se consultan.
+    private final GeneroService generoService;
+
     // Almacenamiento en memoria en lugar de base de datos (se pierde al reiniciar)
-    private List<Genero> generos = new ArrayList<>();
     private List<VideoJuego> videojuegos = new ArrayList<>();
 
-    public VideoJuegoService() {
+    public VideoJuegoService(GeneroService generoService) {
+        this.generoService = generoService;
         cargarDatosEjemplo();
     }
 
-    // Carga géneros y videojuegos de prueba. Se crean primero los géneros para poder
-    // asignarlos después a cada videojuego (relación videojuego -> género).
+    // Carga videojuegos de prueba. Los géneros se piden a GeneroService, que es su dueño,
+    // para que haya una única fuente de verdad.
     private void cargarDatosEjemplo() {
-        Genero g1 = new Genero(1L, "RPG", "Juegos de rol y aventura");
-        Genero g2 = new Genero(2L, "Acción", "Juegos de combate y velocidad");
-        Genero g3 = new Genero(3L, "Estrategia", "Juegos de gestión y táctica");
-        generos.add(g1);
-        generos.add(g2);
-        generos.add(g3);
+        Genero g1 = generoService.buscarPorId(1L);
+        Genero g2 = generoService.buscarPorId(2L);
+        Genero g3 = generoService.buscarPorId(3L);
 
         // Videojuegos de género RPG. Incluyen casos con distinto stock y destacado
         // para poder probar los filtros (por ejemplo, Elden Ring tiene stock 0).
@@ -99,6 +99,17 @@ public class VideoJuegoService {
             }
         }
         return resultado;
+    }
+
+    // Indica si algún videojuego (también los retirados) pertenece al género.
+    // Los retirados cuentan porque siguen referenciando el género.
+    public boolean existenVideojuegosDeGenero(Long generoId) {
+        for (VideoJuego v : videojuegos) {
+            if (v.getGenero() != null && v.getGenero().getId().equals(generoId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Videojuegos activos con stock igual o inferior al umbral (útil para avisos de reposición)
