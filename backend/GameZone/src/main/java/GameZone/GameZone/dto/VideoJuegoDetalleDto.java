@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+// DTO con toda la información de un videojuego para la vista de detalle.
+// Incluye más campos que el DTO de resumen (descripción, stock, fecha...).
 public class VideoJuegoDetalleDto {
     private Long id;
     private String sku;
@@ -23,6 +25,9 @@ public class VideoJuegoDetalleDto {
     public VideoJuegoDetalleDto() {
     }
 
+    // Copia los datos de la entidad al DTO. Del género solo se guarda
+    // el nombre (no el objeto entero) para simplificar la respuesta.
+    // Se comprueba que el género no sea null para evitar errores.
     public VideoJuegoDetalleDto(VideoJuego v) {
         this.id = v.getId();
         this.sku = v.getSku();

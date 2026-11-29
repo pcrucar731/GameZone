@@ -3,6 +3,8 @@ package GameZone.GameZone.dto;
 import GameZone.GameZone.model.VideoJuego;
 import java.math.BigDecimal;
 
+// DTO con los datos básicos de un videojuego, usado en los listados.
+// Al ser un resumen, deja fuera campos como la descripción o la fecha.
 public class VideoJuegoResumenDto {
     private Long id;
     private String sku;
@@ -16,6 +18,7 @@ public class VideoJuegoResumenDto {
     public VideoJuegoResumenDto() {
     }
 
+    // Copia los datos de la entidad al DTO.
     public VideoJuegoResumenDto(VideoJuego v) {
         this.id = v.getId();
         this.sku = v.getSku();

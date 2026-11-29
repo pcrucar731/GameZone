@@ -17,7 +17,7 @@ public class VideoJuego {
     private LocalDateTime fechaAlta;
     private Genero genero;
 
-    // Atributos propios de GameZone
+
     private String plataforma;
     private String desarrolladora;
 
