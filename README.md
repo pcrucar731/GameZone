@@ -4,6 +4,10 @@
 
 GameZone es una tienda online de videojuegos desarrollada con Spring Boot. La aplicación permitirá consultar videojuegos de diferentes plataformas, buscar productos por género, añadirlos a un carrito y realizar pedidos.
 
+## Usuarios de Prueba para la investigación 
+- **Administrador:** `admin@tienda.com` / `password123`
+- **Cliente:** `cliente@tienda.com` / `password123`
+  
 La tienda contará con dos tipos de usuarios: clientes y administradores.
 
 ## Integrantes

@@ -1,6 +1,5 @@
 package GameZone.GameZone.service;
 
-import GameZone.GameZone.dto.UsuarioActualizarDto;
 import GameZone.GameZone.model.Rol;
 import GameZone.GameZone.model.Usuario;
 import org.springframework.stereotype.Service;
@@ -9,41 +8,38 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-// Bean de Spring de la capa de servicio. Es singleton, así la lista se mantiene entre peticiones.
 @Service
 public class UsuarioService {
 
-    // Almacenamiento en memoria en lugar de base de datos
-    private List<Usuario> usuarios = new ArrayList<>();
+    // Almacenamiento en memoria para mantener los datos entre peticiones
+    private final List<Usuario> usuarios = new ArrayList<>();
 
     public UsuarioService() {
         cargarDatosEjemplo();
     }
 
-    // Crea un admin y un cliente de prueba para probar los permisos por rol
+    // Inicializa usuarios de prueba (Admin y Cliente)
     private void cargarDatosEjemplo() {
-        // Usuario Admin de prueba
         usuarios.add(new Usuario(1L, "admin-uid-123", "admin@tienda.com", "hash123", "Administrador", "Calle Principal 1", Rol.ADMIN, LocalDateTime.now().minusDays(30)));
-        // Usuario Cliente de prueba
-        usuarios.add(new Usuario(2L, "client-uid-456", "cliente@tienda.com", "hash456", "Cliente Pruebas", "Avenida de América 23", Rol.CLIENTE, LocalDateTime.now().minusDays(10)));
+        usuarios.add(new Usuario(2L, "client-uid-456", "cliente@tienda.com", "hash456", "Cliente Pruebas", "Avenida de Madrid 23", Rol.CLIENTE, LocalDateTime.now().minusDays(10)));
     }
 
     public List<Usuario> listarTodos() {
         return usuarios;
     }
 
-    // Busca por id con equals() porque Long es objeto. Devuelve null si no existe.
     public Usuario buscarPorId(Long id) {
+        if (id == null) return null;
         for (Usuario u : usuarios) {
-            if (u.getId().equals(id)) {
+            if (u.getId() != null && u.getId().equals(id)) {
                 return u;
             }
         }
         return null;
     }
 
-    // Busca por uid (identificador de autenticación); se comprueba null para evitar NullPointerException.
     public Usuario buscarPorUid(String uid) {
+        if (uid == null) return null;
         for (Usuario u : usuarios) {
             if (u.getUid() != null && u.getUid().equals(uid)) {
                 return u;
@@ -52,24 +48,43 @@ public class UsuarioService {
         return null;
     }
 
-    // Actualiza solo nombre y dirección mediante un DTO, y únicamente los campos informados.
-    public Usuario actualizarPerfil(String uid, UsuarioActualizarDto dto) {
-        Usuario usuario = buscarPorUid(uid);
-        if (usuario != null) {
-            if (dto.getNombre() != null) {
-                usuario.setNombre(dto.getNombre());
+    // metodo para buscar al usuario durante el login
+    public Usuario buscarPorEmail(String email) {
+        if (email == null) return null;
+        for (Usuario u : usuarios) {
+            if (u.getEmail() != null && u.getEmail().equalsIgnoreCase(email)) {
+                return u;
             }
-            if (dto.getDireccionEnvio() != null) {
-                usuario.setDireccionEnvio(dto.getDireccionEnvio());
+        }
+        return null;
+    }
+
+    // guarda nuevo usuario
+    public Usuario guardar(Usuario usuario) {
+        if (usuario != null) {
+            usuarios.add(usuario);
+        }
+        return usuario;
+    }
+
+    // Actualiza nombre y la direccion
+    public Usuario actualizarDatosPersonales(Long id, String nuevoNombre, String nuevaDireccion) {
+        Usuario usuario = buscarPorId(id);
+        if (usuario != null) {
+            if (nuevoNombre != null && !nuevoNombre.isBlank()) {
+                usuario.setNombre(nuevoNombre);
+            }
+            if (nuevaDireccion != null && !nuevaDireccion.isBlank()) {
+                usuario.setDireccionEnvio(nuevaDireccion);
             }
         }
         return usuario;
     }
 
-    // Operación sensible, separada del perfil: debería hacerla solo un administrador.
+    // Cambia el rol de un usuario de forma segura
     public Usuario cambiarRol(Long id, Rol nuevoRol) {
         Usuario usuario = buscarPorId(id);
-        if (usuario != null) {
+        if (usuario != null && nuevoRol != null) {
             usuario.setRol(nuevoRol);
         }
         return usuario;
