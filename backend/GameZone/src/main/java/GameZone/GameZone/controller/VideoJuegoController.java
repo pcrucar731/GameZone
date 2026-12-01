@@ -6,7 +6,6 @@ import GameZone.GameZone.dto.VideoJuegoDetalleDto;
 import GameZone.GameZone.dto.VideoJuegoResumenDto;
 import GameZone.GameZone.model.VideoJuego;
 import GameZone.GameZone.service.VideoJuegoService;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +18,7 @@ public class VideoJuegoController {
 
     private final VideoJuegoService videoJuegoService;
 
-    // Spring injecta el servicio aquí al crear el controlador.
+    // Spring inyecta el servicio aquí al crear el controlador.
     public VideoJuegoController(VideoJuegoService videoJuegoService) {
         this.videoJuegoService = videoJuegoService;
     }
@@ -47,27 +46,16 @@ public class VideoJuegoController {
         return ResponseEntity.ok(listaDto);
     }
 
-    // Busca un producto por su id (el {id} viene de la URL).
+    // Detalle de un producto activo. El servicio lanza 404 si no existe o está retirado.
     @GetMapping("/api/productos/{id}")
     public ResponseEntity<VideoJuegoDetalleDto> obtenerPorId(@PathVariable Long id) {
-        VideoJuego v = videoJuegoService.buscarPorId(id);
-        // 404 si no existe o está dado de baja.
-        if (v == null || !v.isActivo()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        VideoJuegoDetalleDto dto = new VideoJuegoDetalleDto(v);
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(new VideoJuegoDetalleDto(videoJuegoService.obtenerActivoPorId(id)));
     }
 
     // Lo mismo pero buscando por SKU (código único del producto).
     @GetMapping("/api/productos/sku/{sku}")
     public ResponseEntity<VideoJuegoDetalleDto> obtenerPorSku(@PathVariable String sku) {
-        VideoJuego v = videoJuegoService.buscarPorSku(sku);
-        if (v == null || !v.isActivo()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        VideoJuegoDetalleDto dto = new VideoJuegoDetalleDto(v);
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(new VideoJuegoDetalleDto(videoJuegoService.obtenerActivoPorSku(sku)));
     }
 
     // Productos de una categoría concreta.
@@ -103,42 +91,25 @@ public class VideoJuegoController {
         return ResponseEntity.ok(listaDto);
     }
 
-    // No borra el producto de verdad, solo lo marca como inactivo
+    // No borra el producto de verdad, solo lo marca como retirado
     // para no perder el histórico de pedidos.
     @DeleteMapping("/api/admin/productos/{id}")
     public ResponseEntity<Void> retirarProducto(@PathVariable Long id) {
-        VideoJuego v = videoJuegoService.buscarPorId(id);
-        if (v == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        v.setActivo(false);
+        videoJuegoService.retirar(id);
         return ResponseEntity.noContent().build();
     }
 
-    // Suma o resta stock. El JSON del body se convierte en StockDto.
+    // Suma o resta stock. El servicio lanza 409 si quedaría en negativo.
     @PutMapping("/api/admin/productos/{id}/stock")
     public ResponseEntity<Void> modificarStock(@PathVariable Long id, @RequestBody StockDto stockDto) {
-        VideoJuego v = videoJuegoService.buscarPorId(id);
-        if (v == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        // Si al restar el stock queda por debajo de 0, error 409.
-        int nuevoStock = v.getStock() + stockDto.getCantidad();
-        if (nuevoStock < 0) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-        v.setStock(nuevoStock);
+        videoJuegoService.modificarStock(id, stockDto.getCantidad());
         return ResponseEntity.ok().build();
     }
 
     // Vuelve a activar un producto que se había retirado.
     @PutMapping("/api/admin/productos/{id}/reactivar")
     public ResponseEntity<Void> reactivarProducto(@PathVariable Long id) {
-        VideoJuego v = videoJuegoService.buscarPorId(id);
-        if (v == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-        v.setActivo(true);
+        videoJuegoService.reactivar(id);
         return ResponseEntity.ok().build();
     }
 }

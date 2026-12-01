@@ -1,7 +1,9 @@
 package GameZone.GameZone.service;
 
 import GameZone.GameZone.dto.ProductoFiltroDto;
+import GameZone.GameZone.exception.ConflictoException;
 import GameZone.GameZone.exception.PeticionInvalidaException;
+import GameZone.GameZone.exception.RecursoNoEncontradoException;
 import GameZone.GameZone.model.Direccion;
 import GameZone.GameZone.model.Genero;
 import GameZone.GameZone.model.OrdenProducto;
@@ -75,24 +77,61 @@ public class VideoJuegoService {
         return resultado;
     }
 
-    // Búsqueda por id con equals() porque Long es objeto. Devuelve null si no existe.
+    // Búsqueda por id. Lanza 404 si no existe (también devuelve los retirados).
     public VideoJuego buscarPorId(Long id) {
         for (VideoJuego v : videojuegos) {
             if (v.getId().equals(id)) {
                 return v;
             }
         }
-        return null;
+        throw new RecursoNoEncontradoException("No existe el videojuego con id " + id);
     }
 
-    // El SKU es el código único del producto; se compara ignorando mayúsculas/minúsculas
+    // El SKU es el código único del producto; se compara ignorando mayúsculas/minúsculas.
+    // Lanza 404 si no existe.
     public VideoJuego buscarPorSku(String sku) {
         for (VideoJuego v : videojuegos) {
             if (v.getSku().equalsIgnoreCase(sku)) {
                 return v;
             }
         }
-        return null;
+        throw new RecursoNoEncontradoException("No existe el videojuego con SKU " + sku);
+    }
+
+    // Para el catálogo público: un producto retirado cuenta como no encontrado
+    public VideoJuego obtenerActivoPorId(Long id) {
+        VideoJuego v = buscarPorId(id);
+        if (!v.isActivo()) {
+            throw new RecursoNoEncontradoException("No existe el videojuego con id " + id);
+        }
+        return v;
+    }
+
+    public VideoJuego obtenerActivoPorSku(String sku) {
+        VideoJuego v = buscarPorSku(sku);
+        if (!v.isActivo()) {
+            throw new RecursoNoEncontradoException("No existe el videojuego con SKU " + sku);
+        }
+        return v;
+    }
+
+    // Marca el producto como retirado (no se borra, para no romper pedidos antiguos)
+    public void retirar(Long id) {
+        buscarPorId(id).setActivo(false);
+    }
+
+    public void reactivar(Long id) {
+        buscarPorId(id).setActivo(true);
+    }
+
+    // cantidad puede ser negativa (restar). El stock nunca queda en negativo.
+    public void modificarStock(Long id, int cantidad) {
+        VideoJuego v = buscarPorId(id);
+        int nuevoStock = v.getStock() + cantidad;
+        if (nuevoStock < 0) {
+            throw new ConflictoException("No se puede dejar el stock en negativo");
+        }
+        v.setStock(nuevoStock);
     }
 
     // Videojuegos activos de un género. Se comprueba que el género no sea null
