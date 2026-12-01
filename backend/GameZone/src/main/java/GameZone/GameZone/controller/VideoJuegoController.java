@@ -1,5 +1,6 @@
 package GameZone.GameZone.controller;
 
+import GameZone.GameZone.dto.ProductoFiltroDto;
 import GameZone.GameZone.dto.StockDto;
 import GameZone.GameZone.dto.VideoJuegoDetalleDto;
 import GameZone.GameZone.dto.VideoJuegoResumenDto;
@@ -9,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,35 +24,15 @@ public class VideoJuegoController {
         this.videoJuegoService = videoJuegoService;
     }
 
-    // Lista productos con filtros opcionales (categoría, texto, precio...).
+    // Lista productos con filtros opcionales (categoría, texto, precio, orden...).
+    // Spring rellena ProductoFiltroDto con los parámetros de la URL.
     @GetMapping("/api/productos")
-    public ResponseEntity<List<VideoJuegoResumenDto>> listarProductos(
-            // Todos los filtros son opcionales; si no llegan valen null.
-            @RequestParam(required = false) Long categoriaId,
-            @RequestParam(required = false) String q,
-            @RequestParam(required = false) BigDecimal precioMin,
-            @RequestParam(required = false) BigDecimal precioMax,
-            @RequestParam(required = false) Boolean soloDisponibles,
-            @RequestParam(required = false) String orden,
-            @RequestParam(required = false) String direccion,
-            @RequestParam(required = false) String plataforma) {
-
-        // Si el precio mínimo es mayor que el máximo, error 400.
-        if (precioMin != null && precioMax != null && precioMin.compareTo(precioMax) > 0) {
-            return ResponseEntity.badRequest().build();
-        }
-
-        // El servicio hace el filtrado; el controlador solo prepara la respuesta.
-        List<VideoJuego> listaOriginal = videoJuegoService.listarFiltrados(
-                categoriaId, q, precioMin, precioMax, soloDisponibles, orden, direccion, plataforma);
-
-        // Pasamos de entidad a DTO para no devolver el modelo tal cual.
+    public ResponseEntity<List<VideoJuegoResumenDto>> listarProductos(ProductoFiltroDto filtro) {
+        List<VideoJuego> listaOriginal = videoJuegoService.listarFiltrados(filtro);
         List<VideoJuegoResumenDto> listaDto = new ArrayList<>();
         for (VideoJuego v : listaOriginal) {
-            VideoJuegoResumenDto dto = new VideoJuegoResumenDto(v);
-            listaDto.add(dto);
+            listaDto.add(new VideoJuegoResumenDto(v));
         }
-
         return ResponseEntity.ok(listaDto);
     }
 

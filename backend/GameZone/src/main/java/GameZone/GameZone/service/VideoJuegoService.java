@@ -1,12 +1,18 @@
 package GameZone.GameZone.service;
 
+import GameZone.GameZone.dto.ProductoFiltroDto;
+import GameZone.GameZone.exception.PeticionInvalidaException;
+import GameZone.GameZone.model.Direccion;
 import GameZone.GameZone.model.Genero;
+import GameZone.GameZone.model.OrdenProducto;
 import GameZone.GameZone.model.VideoJuego;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 // Bean de Spring de la capa de servicio. Es singleton, así que las listas se mantienen entre peticiones.
@@ -123,67 +129,54 @@ public class VideoJuegoService {
         return resultado;
     }
 
-    // Filtrado combinado del catálogo. Todos los parámetros son opcionales: si vienen
-    // a null (o vacíos) ese filtro se ignora. Cada filtro descarta con "continue" los
-    // que no cumplen, así solo se añaden los que pasan todas las condiciones.
-    public List<VideoJuego> listarFiltrados(Long categoriaId, String q, BigDecimal precioMin, BigDecimal precioMax,
-                                            Boolean soloDisponibles, String orden, String direccion, String plataforma) {
-        List<VideoJuego> resultado = new ArrayList<>();
-
-        for (VideoJuego v : videojuegos) {
-            // Los juegos inactivos nunca aparecen en el catálogo público
-            if (!v.isActivo()) {
-                continue;
-            }
-
-            // Filtro por género
-            if (categoriaId != null) {
-                if (v.getGenero() == null || !v.getGenero().getId().equals(categoriaId)) {
-                    continue;
-                }
-            }
-
-            // Búsqueda de texto: coincide si aparece en el nombre o en la descripción,
-            if (q != null && !q.isEmpty()) {
-                String nombreLower = v.getNombre().toLowerCase();
-                String descLower = v.getDescripcion().toLowerCase();
-                String queryLower = q.toLowerCase();
-                if (!nombreLower.contains(queryLower) && !descLower.contains(queryLower)) {
-                    continue;
-                }
-            }
-
-            // Rango de precios. Se usa compareTo() porque BigDecimal no se compara con < o >
-            // (y así se evitan errores de precisión de double).
-            if (precioMin != null) {
-                if (v.getPrecio().compareTo(precioMin) < 0) {
-                    continue;
-                }
-            }
-
-            if (precioMax != null) {
-                if (v.getPrecio().compareTo(precioMax) > 0) {
-                    continue;
-                }
-            }
-
-            // Si se pide solo disponibles, se descartan los que no tienen stock
-            if (soloDisponibles != null && soloDisponibles) {
-                if (v.getStock() <= 0) {
-                    continue;
-                }
-            }
-
-            // Filtro por plataforma, ignorando mayúsculas/minúsculas
-            if (plataforma != null && !plataforma.isEmpty()) {
-                if (!v.getPlataforma().equalsIgnoreCase(plataforma)) {
-                    continue;
-                }
-            }
-
-            resultado.add(v);
+    // Filtrado combinado del catálogo con streams. Todos los filtros son opcionales.
+    public List<VideoJuego> listarFiltrados(ProductoFiltroDto f) {
+        if (f.getPrecioMin() != null && f.getPrecioMax() != null
+                && f.getPrecioMin().compareTo(f.getPrecioMax()) > 0) {
+            throw new PeticionInvalidaException("El precio mínimo no puede ser mayor que el máximo");
         }
 
-        return resultado;
+        String texto = normalizar(f.getQ());
+
+        return videojuegos.stream()
+                .filter(VideoJuego::isActivo)
+                .filter(v -> f.getCategoriaId() == null
+                        || (v.getGenero() != null && v.getGenero().getId().equals(f.getCategoriaId())))
+                .filter(v -> texto.isEmpty()
+                        || normalizar(v.getNombre()).contains(texto)
+                        || normalizar(v.getDescripcion()).contains(texto))
+                .filter(v -> f.getPrecioMin() == null || v.getPrecio().compareTo(f.getPrecioMin()) >= 0)
+                .filter(v -> f.getPrecioMax() == null || v.getPrecio().compareTo(f.getPrecioMax()) <= 0)
+                .filter(v -> f.getSoloDisponibles() == null || !f.getSoloDisponibles() || v.getStock() > 0)
+                .filter(v -> f.getPlataforma() == null || f.getPlataforma().isBlank()
+                        || v.getPlataforma().equalsIgnoreCase(f.getPlataforma()))
+                .sorted(crearComparador(f))
+                .toList();
+    }
+
+    // Ordenación: por defecto nombre ascendente.
+    private Comparator<VideoJuego> crearComparador(ProductoFiltroDto f) {
+        OrdenProducto orden = f.getOrden() != null ? f.getOrden() : OrdenProducto.NOMBRE;
+
+        Comparator<VideoJuego> comparador = switch (orden) {
+            case NOMBRE -> Comparator.comparing(v -> normalizar(v.getNombre()));
+            case PRECIO -> Comparator.comparing(VideoJuego::getPrecio);
+            case NOVEDAD -> Comparator.comparing(VideoJuego::getFechaAlta);
+        };
+
+        if (f.getDireccion() == Direccion.DESC) {
+            comparador = comparador.reversed();
+        }
+        return comparador;
+    }
+
+    // Pasa a minúsculas y quita tildes: "Acción" -> "accion"
+    private String normalizar(String texto) {
+        if (texto == null) {
+            return "";
+        }
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase();
     }
 }
