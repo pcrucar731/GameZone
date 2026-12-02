@@ -39,3 +39,30 @@ Todas las rutas requieren token (`Authorization: Bearer <token>`), salvo las de 
 | soloDisponibles | ?soloDisponibles=true | Solo productos con stock |
 | orden, direccion | ?orden=PRECIO&direccion=DESC | Orden NOMBRE, PRECIO o NOVEDAD; dirección ASC o DESC |
 | plataforma | ?plataforma=SWITCH | Filtro por plataforma |
+
+## Carrito
+
+| Método | Ruta | Rol | DTO de entrada | DTO de salida | Respuestas |
+|--------|------|-----|----------------|---------------|------------|
+| GET | /api/carrito | CLIENTE, ADMIN | - | CarritoDto | 200, 401 |
+| POST | /api/carrito/lineas | CLIENTE, ADMIN | AnadirLineaDto | CarritoDto | 200, 400, 401, 404, 409 |
+| PUT | /api/carrito/lineas/{productoId} | CLIENTE, ADMIN | CambiarCantidadDto | CarritoDto | 200, 400, 401, 404, 409 |
+| DELETE | /api/carrito/lineas/{productoId} | CLIENTE, ADMIN | - | CarritoDto | 200, 401, 404 |
+| DELETE | /api/carrito | CLIENTE, ADMIN | - | - | 204, 401 |
+
+## Pedidos
+
+| Método | Ruta | Rol | DTO de entrada | DTO de salida | Respuestas |
+|--------|------|-----|----------------|---------------|------------|
+| POST | /api/pedidos | CLIENTE, ADMIN | CrearPedidoDto | PedidoDetalleDto | 201, 400, 401, 404, 409 |
+| GET | /api/pedidos | CLIENTE, ADMIN | - | List<PedidoResumenDto> | 200, 401 |
+| GET | /api/pedidos/{id} | CLIENTE, ADMIN | - | PedidoDetalleDto | 200, 401, 404 |
+| PUT | /api/pedidos/{id}/cancelar | CLIENTE, ADMIN | - | - | 204, 401, 404, 409 |
+| GET | /api/admin/pedidos | ADMIN | - | List<PedidoResumenDto> | 200, 401, 403 |
+| PUT | /api/admin/pedidos/{id}/estado?nuevoEstado=... | ADMIN | - (query: `nuevoEstado` de `EstadoPedido`) | - | 200, 400, 401, 403, 409 |
+
+## Pendiente de añadir (aún no compartido)
+
+* Autenticación (`AutenticacionUsuarioController`)
+* Usuarios (`UsuarioController`)
+* Productos (`VideoJuegoController`): endpoints adicionales si existen
