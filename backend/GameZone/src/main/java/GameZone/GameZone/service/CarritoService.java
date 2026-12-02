@@ -26,6 +26,7 @@ public class CarritoService {
 
     // Un carrito por usuario (clave: id del usuario), en memoria
     private final Map<Long, Carrito> carritos = new HashMap<>();
+    private long contadorLineas = 1;
 
     private final VideoJuegoService videoJuegoService;
     private final UsuarioActualService usuarioActualService;
@@ -70,7 +71,7 @@ public class CarritoService {
         if (existente != null) {
             existente.setCantidad(nuevaCantidad);
         } else {
-            carrito.getLineas().add(new LineaCarrito(juego, nuevaCantidad));
+            carrito.getLineas().add(new LineaCarrito(contadorLineas++, juego, nuevaCantidad, juego.getPrecio()));
         }
         return aDto(carrito);
     }
@@ -172,6 +173,7 @@ public class CarritoService {
 
         for (LineaCarrito l : carrito.getLineas()) {
             VideoJuego v = l.getVideojuego();
+            // Se usa el precio actual del producto, no el congelado en la línea
             BigDecimal subtotalLinea = v.getPrecio().multiply(BigDecimal.valueOf(l.getCantidad()));
             lineas.add(new LineaCarritoDto(v.getId(), v.getNombre(), v.getPrecio(), l.getCantidad(), subtotalLinea));
             subtotal = subtotal.add(subtotalLinea);
