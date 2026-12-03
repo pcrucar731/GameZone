@@ -1,0 +1,115 @@
+package GameZone.GameZone.controller;
+
+import GameZone.GameZone.dto.ProductoFiltroDto;
+import GameZone.GameZone.dto.StockDto;
+import GameZone.GameZone.dto.VideoJuegoDetalleDto;
+import GameZone.GameZone.dto.VideoJuegoResumenDto;
+import GameZone.GameZone.model.VideoJuego;
+import GameZone.GameZone.service.VideoJuegoService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Controlador REST: atiende las peticiones y devuelve JSON.
+@RestController
+public class VideoJuegoController {
+
+    private final VideoJuegoService videoJuegoService;
+
+    // Spring inyecta el servicio aquí al crear el controlador.
+    public VideoJuegoController(VideoJuegoService videoJuegoService) {
+        this.videoJuegoService = videoJuegoService;
+    }
+
+    // Lista productos con filtros opcionales (categoría, texto, precio, orden...).
+    // Spring rellena ProductoFiltroDto con los parámetros de la URL.
+    @GetMapping("/api/productos")
+    public ResponseEntity<List<VideoJuegoResumenDto>> listarProductos(ProductoFiltroDto filtro) {
+        List<VideoJuego> listaOriginal = videoJuegoService.listarFiltrados(filtro);
+        List<VideoJuegoResumenDto> listaDto = new ArrayList<>();
+        for (VideoJuego v : listaOriginal) {
+            listaDto.add(new VideoJuegoResumenDto(v));
+        }
+        return ResponseEntity.ok(listaDto);
+    }
+
+    // Productos destacados de la portada.
+    @GetMapping("/api/productos/destacados")
+    public ResponseEntity<List<VideoJuegoResumenDto>> listarDestacados() {
+        List<VideoJuego> listaOriginal = videoJuegoService.listarDestacados();
+        List<VideoJuegoResumenDto> listaDto = new ArrayList<>();
+        for (VideoJuego v : listaOriginal) {
+            listaDto.add(new VideoJuegoResumenDto(v));
+        }
+        return ResponseEntity.ok(listaDto);
+    }
+
+    // Detalle de un producto activo. El servicio lanza 404 si no existe o está retirado.
+    @GetMapping("/api/productos/{id}")
+    public ResponseEntity<VideoJuegoDetalleDto> obtenerPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(new VideoJuegoDetalleDto(videoJuegoService.obtenerActivoPorId(id)));
+    }
+
+    // Lo mismo pero buscando por SKU (código único del producto).
+    @GetMapping("/api/productos/sku/{sku}")
+    public ResponseEntity<VideoJuegoDetalleDto> obtenerPorSku(@PathVariable String sku) {
+        return ResponseEntity.ok(new VideoJuegoDetalleDto(videoJuegoService.obtenerActivoPorSku(sku)));
+    }
+
+    // Productos de una categoría concreta.
+    @GetMapping("/api/categorias/{id}/productos")
+    public ResponseEntity<List<VideoJuegoResumenDto>> listarPorCategoria(@PathVariable Long id) {
+        List<VideoJuego> listaOriginal = videoJuegoService.buscarPorGeneroId(id);
+        List<VideoJuegoResumenDto> listaDto = new ArrayList<>();
+        for (VideoJuego v : listaOriginal) {
+            listaDto.add(new VideoJuegoResumenDto(v));
+        }
+        return ResponseEntity.ok(listaDto);
+    }
+
+    // Listado completo para administradores (con más detalle).
+    @GetMapping("/api/admin/productos")
+    public ResponseEntity<List<VideoJuegoDetalleDto>> listarTodosAdmin() {
+        List<VideoJuego> listaOriginal = videoJuegoService.listarTodosAdmin();
+        List<VideoJuegoDetalleDto> listaDto = new ArrayList<>();
+        for (VideoJuego v : listaOriginal) {
+            listaDto.add(new VideoJuegoDetalleDto(v));
+        }
+        return ResponseEntity.ok(listaDto);
+    }
+
+    // Productos con poco stock; el umbral por defecto es 5.
+    @GetMapping("/api/admin/productos/stock-bajo")
+    public ResponseEntity<List<VideoJuegoResumenDto>> stockBajo(@RequestParam(defaultValue = "5") int umbral) {
+        List<VideoJuego> listaOriginal = videoJuegoService.listarStockBajo(umbral);
+        List<VideoJuegoResumenDto> listaDto = new ArrayList<>();
+        for (VideoJuego v : listaOriginal) {
+            listaDto.add(new VideoJuegoResumenDto(v));
+        }
+        return ResponseEntity.ok(listaDto);
+    }
+
+    // No borra el producto de verdad, solo lo marca como retirado
+    // para no perder el histórico de pedidos.
+    @DeleteMapping("/api/admin/productos/{id}")
+    public ResponseEntity<Void> retirarProducto(@PathVariable Long id) {
+        videoJuegoService.retirar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Suma o resta stock. El servicio lanza 409 si quedaría en negativo.
+    @PutMapping("/api/admin/productos/{id}/stock")
+    public ResponseEntity<Void> modificarStock(@PathVariable Long id, @RequestBody StockDto stockDto) {
+        videoJuegoService.modificarStock(id, stockDto.getCantidad());
+        return ResponseEntity.ok().build();
+    }
+
+    // Vuelve a activar un producto que se había retirado.
+    @PutMapping("/api/admin/productos/{id}/reactivar")
+    public ResponseEntity<Void> reactivarProducto(@PathVariable Long id) {
+        videoJuegoService.reactivar(id);
+        return ResponseEntity.ok().build();
+    }
+}
